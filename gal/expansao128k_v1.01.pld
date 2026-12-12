@@ -1,0 +1,80 @@
+GAL22V10
+EXP128K
+
+C08X  NC64  A15   A14   A13   A12   A3    A2    A1    A0    RW    GND
+RESET EXTM  CE    SA12  BLK2  BLK1  BLK0  BK    WE    PRE   RD    VCC
+
+; ---------------------------------------------------------------------------
+; Expansao de 128K para TK2000 com SRAM - logica de controle (v1.01)
+; EXPERIMENTAL - NAO TESTADA EM HARDWARE REAL
+; Sintaxe: GALasm (GAL22V10 / ATF22V10C)
+;
+; Pino 1 (C08X) = relogio dos registradores = saida Y0 do 74HCT138
+;   (fica em 0 durante um acesso a $C080-$C08F; a borda de SUBIDA, no fim
+;   do acesso, grava os registradores - o mesmo principio do U2 da placa
+;   original e do Language Card da Apple).
+; Pino 2 (NC64) = jumper: 1 (aberto, pull-up) = 128K / 8 blocos;
+;                         0 (fechado ao GND)   = 64K / 4 blocos.
+;
+; Registradores (zerados por RESET):
+;   RD   = leitura de $D000-$FFFF vem da expansao
+;   PRE  = primeiro acesso "impar" ja feito (pre-escrita)
+;   WE   = escrita em $D000-$FFFF vai para a expansao
+;   BK   = banco de 4K em $D000 (0 = banco a, $C080-3; 1 = banco b, $C088-B)
+;   BLK0..BLK2 = bloco de 16K (SRAM A14..A16)
+;
+; Acesso com A2=0 ($C080-$C083, $C088-$C08B): modo e banco
+;   A1 A0 = 00 memoria principal (ROM) leitura e escrita
+;           01 RAM leitura; RAM escrita depois de 2 acessos
+;           10 RAM leitura; escrita protegida
+;           11 memoria principal leitura; RAM escrita depois de 2 acessos
+; Acesso com A2=1 ($C084-$C087 blocos 0-3; $C08C-$C08F blocos 4-7):
+;   so troca o bloco (bits A0, A1, A3); nao mexe no modo nem no banco.
+; ---------------------------------------------------------------------------
+
+RD.R   = /A2 * A0 * /A1
+       + /A2 * /A0 * A1
+       + A2 * RD
+
+PRE.R  = /A2 * A0
+       + A2 * PRE
+
+WE.R   = /A2 * A0 * PRE
+       + A2 * WE
+
+BK.R   = /A2 * A3
+       + A2 * BK
+
+BLK0.R = A2 * A0
+       + /A2 * BLK0
+
+BLK1.R = A2 * A1
+       + /A2 * BLK1
+
+BLK2.R = A2 * A3 * NC64
+       + /A2 * BLK2
+
+; SRAM A12: $E000-$FFFF usa A12 do barramento; $D000-$DFFF usa o banco (BK)
+SA12   = A13 * A12
+       + /A13 * BK
+
+; /CE da SRAM: janela $D000-$FFFF lida (RD) ou escrita (WE)
+; (a SRAM tem CE2 = PHI2 e /WE = R/W ligados por fora)
+/CE    = A15 * A14 * A13 * RW * RD
+       + A15 * A14 * A12 * RW * RD
+       + A15 * A14 * A13 * /RW * WE
+       + A15 * A14 * A12 * /RW * WE
+
+; EXTM do conector P2: puxa para 0 (coletor aberto simulado) so na leitura
+; da janela com RD=1 - desliga a ROM e a RAM interna nesse ciclo.
+EXTM.T = GND
+EXTM.E = A15 * A14 * A13 * RW * RD
+       + A15 * A14 * A12 * RW * RD
+
+AR     = /RESET
+SP     = GND
+
+DESCRIPTION
+
+Expansao 128K TK2000 (SRAM 128Kx8 + GAL22V10 + 74HCT138), ligada no
+conector P2. TabajaraLabs - EXPERIMENTAL, nao testada em hardware real.
