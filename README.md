@@ -322,3 +322,7 @@ docs/analise/TK2000_128K_vs_Saturn128_v2.md/.pdf       análise do esquema e com
 * Programa de teste: https://github.com/TabajaraLabs/TK2000-MemTest
 * Referência comparativa MPF-II × TK2000 (ROMs, mapa de memória, expansão): https://github.com/TabajaraLabs/comparacao-tk2000-mpfII
 * Emulador usado nos testes do MemTest: https://github.com/TabajaraLabs/tk2000 (fork do emulador de Fábio Belavenuto)
+
+## Licença
+
+Conteúdo original sob **CC BY‑NC 4.0**: uso livre, inclusive em outros projetos, **desde que citada a origem (Tabajara Labs)** e **sem fins comerciais**. Detalhes em [`LICENCA.md`](LICENCA.md); texto legal em `LICENSE`. Material de terceiros mantém as licenças originais.
